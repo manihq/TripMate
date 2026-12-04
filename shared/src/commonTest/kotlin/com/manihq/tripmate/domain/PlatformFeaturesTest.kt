@@ -17,6 +17,9 @@ import com.manihq.tripmate.domain.usecase.TripReminderSync
 import com.manihq.tripmate.domain.usecase.UpdateProfileUseCase
 import com.manihq.tripmate.testing.TestEnvironment
 import com.manihq.tripmate.testing.requireSuccess
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -116,7 +119,9 @@ class PlatformFeaturesTest {
     fun reminderSyncFollowsTripsAndTheNotificationSetting() = runTest {
         val env = TestEnvironment(UnconfinedTestDispatcher(testScheduler))
         val scheduler = RecordingScheduler()
-        val job = TripReminderSync(env.trips, env.profile, scheduler, env.time).start(backgroundScope)
+        // An eager scope (not backgroundScope, which advanceUntilIdle doesn't drive) so emissions are handled immediately.
+        val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job())
+        TripReminderSync(env.trips, env.profile, scheduler, env.time).start(scope)
         advanceUntilIdle()
 
         assertEquals(listOf<List<TripReminder>?>(null), scheduler.calls) // disabled by default -> cancel
@@ -132,6 +137,6 @@ class PlatformFeaturesTest {
         UpdateProfileUseCase(env.profile).setNotificationsEnabled(false).requireSuccess()
         advanceUntilIdle()
         assertEquals(null, scheduler.calls.last())
-        job.cancel()
+        scope.cancel()
     }
 }
