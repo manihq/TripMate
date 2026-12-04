@@ -31,11 +31,13 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.FlightTakeoff
+import androidx.compose.material.icons.outlined.NearMe
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -53,6 +55,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,6 +65,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manihq.tripmate.android.components.DestinationCard
+import com.manihq.tripmate.android.components.DestinationMap
+import com.manihq.tripmate.android.platform.rememberApproximateLocationRequest
 import com.manihq.tripmate.android.components.EmptyState
 import com.manihq.tripmate.android.components.ErrorState
 import com.manihq.tripmate.android.components.LoadingState
@@ -78,6 +83,7 @@ import com.manihq.tripmate.android.viewmodel.DestinationsViewModel
 import com.manihq.tripmate.android.viewmodel.SavedPlacesEvent
 import com.manihq.tripmate.android.viewmodel.SavedPlacesViewModel
 import com.manihq.tripmate.domain.model.Destination
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -92,6 +98,8 @@ fun DestinationsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     MessageEffect(state.message, snackbar) { viewModel.onEvent(DestinationsEvent.MessageShown) }
+    val scope = rememberCoroutineScope()
+    val locate = rememberApproximateLocationRequest { point -> viewModel.onEvent(DestinationsEvent.LocationResult(point)) }
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         PullToRefreshBox(
@@ -127,6 +135,21 @@ fun DestinationsScreen(
                             shape = CircleShape,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Spacer(Modifier.height(8.dp))
+                        FilterChip(
+                            selected = state.distances != null,
+                            onClick = {
+                                if (state.distances != null) {
+                                    viewModel.onEvent(DestinationsEvent.ClearNearMe)
+                                } else {
+                                    viewModel.onEvent(DestinationsEvent.LocatingStarted)
+                                    scope.launch { locate() }
+                                }
+                            },
+                            enabled = !state.isLocating,
+                            label = { Text(if (state.isLocating) "Locating…" else "Near me") },
+                            leadingIcon = { Icon(Icons.Outlined.NearMe, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        )
                     }
                 }
                 when (val content = state.content) {
@@ -138,11 +161,16 @@ fun DestinationsScreen(
                         EmptyState(Icons.Outlined.SearchOff, "No matches", "Try another city, country or a tag like “beach” or “food”.")
                     }
                     is ContentState.Success -> items(content.data, key = { it.id }) { destination ->
-                        DestinationCard(
-                            destination = destination,
-                            onClick = { onDestinationClick(destination.id) },
-                            onToggleSaved = { viewModel.onEvent(DestinationsEvent.ToggleSaved(destination)) },
-                        )
+                        Column {
+                            DestinationCard(
+                                destination = destination,
+                                onClick = { onDestinationClick(destination.id) },
+                                onToggleSaved = { viewModel.onEvent(DestinationsEvent.ToggleSaved(destination)) },
+                            )
+                            state.distances?.get(destination.id)?.let { distance ->
+                                Text("$distance away", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, start = 4.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -219,6 +247,7 @@ private fun DestinationDetailsContent(destination: Destination, onBack: () -> Un
                         destination.tags.forEach { tag -> AssistChip(onClick = {}, label = { Text(tag.replaceFirstChar { it.uppercase() }) }) }
                     }
                 }
+                DestinationMap(destination.name, destination.latitude, destination.longitude)
             }
         }
         Row(

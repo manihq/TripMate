@@ -60,6 +60,7 @@ import com.manihq.tripmate.android.components.FormTextField
 import com.manihq.tripmate.android.components.LoadingState
 import com.manihq.tripmate.android.components.MessageEffect
 import com.manihq.tripmate.android.components.StatTile
+import com.manihq.tripmate.android.platform.rememberNotificationPermissionRequest
 import com.manihq.tripmate.android.theme.Brand
 import com.manihq.tripmate.android.viewmodel.ProfileViewModel
 import com.manihq.tripmate.android.viewmodel.SettingsEvent
@@ -138,6 +139,9 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewMo
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     MessageEffect(state.message, snackbar) { viewModel.onEvent(SettingsEvent.MessageShown) }
+    val requestNotifications = rememberNotificationPermissionRequest { granted ->
+        viewModel.onEvent(if (granted) SettingsEvent.NotificationsToggled(true) else SettingsEvent.NotificationsDenied)
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -189,7 +193,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = koinViewMo
                     }
                     Switch(
                         checked = profile.notificationsEnabled,
-                        onCheckedChange = { enabled -> viewModel.onEvent(SettingsEvent.NotificationsToggled(enabled)) },
+                        onCheckedChange = { enabled -> if (enabled) requestNotifications() else viewModel.onEvent(SettingsEvent.NotificationsToggled(false)) },
                     )
                 }
             }

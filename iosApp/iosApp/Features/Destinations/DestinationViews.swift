@@ -9,7 +9,12 @@ final class DestinationsModel {
     private(set) var state: LoadState<[Destination]> = .loading
     var query = ""
     var message: String?
+    /// Non-nil while "Near me" is active: user's position used to sort by distance.
+    private(set) var nearMe: (latitude: Double, longitude: Double)?
+    private(set) var distances: [String: String] = [:]
+    private(set) var isLocating = false
     private let repository: TripMateRepository
+    private let location = LocationProvider()
 
     init(repository: TripMateRepository = AppDependencies.shared.repository) {
         self.repository = repository
@@ -32,6 +37,38 @@ final class DestinationsModel {
         if case let .failure(error) = await repository.refreshDestinations() { message = error.message }
     }
 
+    func locate() async {
+        isLocating = true
+        defer { isLocating = false }
+        do {
+            let coordinate = try await location.currentLocation()
+            nearMe = (coordinate.latitude, coordinate.longitude)
+        } catch LocationProvider.LocationError.denied {
+            message = "Allow location access for TripMate in Settings to sort destinations by distance."
+        } catch {
+            message = "Your location isn't available right now."
+        }
+    }
+
+    func clearNearMe() {
+        nearMe = nil
+        distances = [:]
+    }
+
+    /// Streams destinations sorted by distance while "Near me" is active.
+    func observeNearby(latitude: Double, longitude: Double) async {
+        let facade = SharedModuleProvider.shared.facade
+        do {
+            for try await list in repository.nearbyDestinations(latitude: latitude, longitude: longitude) {
+                distances = Dictionary(list.map { ($0.destination.id, facade.formatDistance(km: $0.distanceKm)) }, uniquingKeysWith: { first, _ in first })
+                let destinations = list.map(\.destination)
+                state = destinations.isEmpty ? .empty : .loaded(destinations)
+            }
+        } catch {
+            if let mapped = SharedErrorMapper.map(error) { state = .failed(mapped.message) }
+        }
+    }
+
     func toggleSaved(_ destination: Destination) async {
         if case let .failure(error) = await repository.toggleSaved(destination) { message = error.message }
     }
@@ -45,11 +82,20 @@ struct DestinationsView: View {
 
     var body: some View {
         ScrollView {
-            Text("Hand-picked places for your next trip")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Spacing.md)
+            HStack {
+                Text("Hand-picked places for your next trip")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button {
+                    if model.nearMe != nil { model.clearNearMe() } else { Task { await model.locate() } }
+                } label: {
+                    ChipView(title: model.isLocating ? "Locating…" : "Near me", systemImage: "location", isSelected: model.nearMe != nil)
+                }
+                .buttonStyle(.plain)
+                .disabled(model.isLocating)
+            }
+            .padding(.horizontal, Spacing.md)
             switch model.state {
             case .loading:
                 ProgressView().padding(.top, 80)
@@ -61,10 +107,15 @@ struct DestinationsView: View {
             case let .loaded(destinations):
                 LazyVGrid(columns: columns, spacing: 12) {
                     ForEach(destinations) { destination in
-                        Button { router.push(.destination(id: destination.id)) } label: {
-                            DestinationCardView(destination: destination) { Task { await model.toggleSaved(destination) } }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Button { router.push(.destination(id: destination.id)) } label: {
+                                DestinationCardView(destination: destination) { Task { await model.toggleSaved(destination) } }
+                            }
+                            .buttonStyle(.plain)
+                            if let distance = model.distances[destination.id] {
+                                Text("\(distance) away").font(.caption).foregroundStyle(.secondary).padding(.leading, 4)
+                            }
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .padding(Spacing.md)
@@ -74,7 +125,13 @@ struct DestinationsView: View {
         .navigationTitle("Explore")
         .searchable(text: $model.query, prompt: "City, country or vibe (beach, food…)")
         .refreshable { await model.refresh() }
-        .task(id: model.query) { await model.observe(query: model.query) }
+        .task(id: "\(model.query)|\(model.nearMe.map { "\($0.latitude),\($0.longitude)" } ?? "")") {
+            if let point = model.nearMe {
+                await model.observeNearby(latitude: point.latitude, longitude: point.longitude)
+            } else {
+                await model.observe(query: model.query)
+            }
+        }
         .onAppear {
             // Home's search field hands its query over through the router.
             if !router.exploreQuery.isEmpty {
@@ -185,6 +242,7 @@ struct DestinationDetailsView: View {
                             ForEach(destination.tags, id: \.self) { ChipView(title: $0.capitalized) }
                         }
                     }
+                    DestinationMapView(name: destination.name, latitude: destination.latitude, longitude: destination.longitude)
                 }
                 .padding(.horizontal, 20)
             }

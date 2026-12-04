@@ -166,7 +166,18 @@ final class SettingsModel {
     func saveName() async { await handle(repository.setName(nameDraft), success: "Name updated") }
     func setTheme(_ mode: ThemeMode) async { await handle(repository.setThemeMode(mode)) }
     func setCurrency(_ currency: Shared.Currency) async { await handle(repository.setHomeCurrency(currency)) }
-    func setNotifications(_ enabled: Bool) async { await handle(repository.setNotificationsEnabled(enabled)) }
+    /// Enabling asks for notification permission first; reminders are only switched on if it's granted.
+    func setNotifications(_ enabled: Bool) async {
+        if enabled {
+            guard await IOSTripReminderScheduler.requestAuthorization() else {
+                message = "Allow notifications for TripMate in Settings to get trip reminders."
+                return
+            }
+            await handle(repository.setNotificationsEnabled(true), success: "You'll get a reminder the day before each trip.")
+        } else {
+            await handle(repository.setNotificationsEnabled(false))
+        }
+    }
 
     private func handle(_ result: Result<Void, SharedError>, success: String? = nil) async {
         switch result {

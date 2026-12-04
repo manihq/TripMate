@@ -17,11 +17,22 @@ final class ExpensesModel {
     var tab: Tab = .history
     var pendingDelete: Expense?
     var message: String?
+    var exportFile: ShareableFile?
+    private(set) var isExporting = false
     private let repository: TripMateRepository
 
     init(tripId: String, repository: TripMateRepository = AppDependencies.shared.repository) {
         self.tripId = tripId
         self.repository = repository
+    }
+
+    func export() async {
+        isExporting = true
+        defer { isExporting = false }
+        switch await repository.exportExpensesCsv(tripId: tripId) {
+        case let .success(url): exportFile = ShareableFile(url: url)
+        case let .failure(error): message = error.message
+        }
     }
 
     func observe() async {
@@ -60,6 +71,13 @@ struct ExpensesView: View {
             ToolbarItem(placement: .primaryAction) {
                 Button { router.present(.addExpense(tripId: model.tripId)) } label: { Label("Add expense", systemImage: "plus") }
             }
+            ToolbarItem(placement: .secondaryAction) {
+                Button { Task { await model.export() } } label: { Label("Export CSV", systemImage: "square.and.arrow.up") }
+                    .disabled(model.isExporting || model.state.value == nil)
+            }
+        }
+        .sheet(item: $model.exportFile) { file in
+            ShareSheet(items: [file.url]).presentationDetents([.medium, .large])
         }
         .confirmationDialog(
             "Delete “\(model.pendingDelete?.title ?? "")”?",

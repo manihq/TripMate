@@ -78,6 +78,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manihq.tripmate.android.components.BudgetCard
 import com.manihq.tripmate.android.components.CollectEffects
 import com.manihq.tripmate.android.components.DateRangePickerDialog
+import com.manihq.tripmate.android.components.DestinationMap
 import com.manihq.tripmate.android.components.DropdownField
 import com.manihq.tripmate.android.components.EmptyState
 import com.manihq.tripmate.android.components.ErrorState
@@ -418,6 +419,9 @@ private fun TripDetailsContent(
                 if (trip.travelers.isNotEmpty()) InfoRow(Icons.Outlined.FlightTakeoff, trip.travelers.joinToString(" · "))
                 if (trip.description.isNotBlank()) {
                     Text(trip.description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                details.destination?.let { destination ->
+                    DestinationMap(destination.name, destination.latitude, destination.longitude, Modifier.padding(top = 8.dp))
                 }
             }
         }

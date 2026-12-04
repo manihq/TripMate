@@ -11,6 +11,8 @@ final class SharedModuleProvider {
     static let shared = SharedModuleProvider()
 
     let facade: SharedFacade
+    /// Keeps notification reminders in sync with trips and settings for the app's lifetime.
+    private var reminderSync: Cancellable?
 
     private init() {
         let info = Bundle.main.infoDictionary ?? [:]
@@ -21,7 +23,8 @@ final class SharedModuleProvider {
         #else
         let logging = false
         #endif
-        IosKoin.shared.start(baseUrl: baseUrl, apiKey: apiKey, enableLogging: logging)
+        IosKoin.shared.start(baseUrl: baseUrl, apiKey: apiKey, enableLogging: logging, reminderScheduler: IOSTripReminderScheduler())
         facade = SharedFacade()
+        reminderSync = facade.startReminderSync()
     }
 }

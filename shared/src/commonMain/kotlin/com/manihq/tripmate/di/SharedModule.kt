@@ -39,7 +39,9 @@ import com.manihq.tripmate.domain.usecase.CreateTripUseCase
 import com.manihq.tripmate.domain.usecase.DeleteExpenseUseCase
 import com.manihq.tripmate.domain.usecase.DeleteItineraryItemUseCase
 import com.manihq.tripmate.domain.usecase.DeleteTripUseCase
+import com.manihq.tripmate.domain.usecase.ExportExpensesCsvUseCase
 import com.manihq.tripmate.domain.usecase.GetDestinationDetailsUseCase
+import com.manihq.tripmate.domain.usecase.GetNearbyDestinationsUseCase
 import com.manihq.tripmate.domain.usecase.GetExpenseOverviewUseCase
 import com.manihq.tripmate.domain.usecase.GetExpensesUseCase
 import com.manihq.tripmate.domain.usecase.GetHomeOverviewUseCase
@@ -56,6 +58,7 @@ import com.manihq.tripmate.domain.usecase.SaveDestinationUseCase
 import com.manihq.tripmate.domain.usecase.SearchDestinationsUseCase
 import com.manihq.tripmate.domain.usecase.SplitExpenseUseCase
 import com.manihq.tripmate.domain.usecase.ToggleSavedDestinationUseCase
+import com.manihq.tripmate.domain.usecase.TripReminderSync
 import com.manihq.tripmate.domain.usecase.UpdateExpenseUseCase
 import com.manihq.tripmate.domain.usecase.UpdateItineraryItemUseCase
 import com.manihq.tripmate.domain.usecase.UpdateProfileUseCase
@@ -135,6 +138,11 @@ val domainModule: Module = module {
     factoryOf(::RemoveSavedDestinationUseCase)
     factoryOf(::ToggleSavedDestinationUseCase)
     factoryOf(::GetSavedDestinationsUseCase)
+
+    factoryOf(::GetNearbyDestinationsUseCase)
+    factoryOf(::ExportExpensesCsvUseCase)
+    // Requires a TripReminderScheduler from the platform (androidMain module / iOS app at start-up).
+    singleOf(::TripReminderSync)
 }
 
 fun sharedModules(config: ApiConfig): List<Module> = listOf(coreModule(config), platformModule, dataModule, domainModule)

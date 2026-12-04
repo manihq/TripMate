@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.manihq.tripmate.core.AppError
 import com.manihq.tripmate.core.AppResult
 import com.manihq.tripmate.core.ValidationError
+import com.manihq.tripmate.domain.export.CsvExport
 import com.manihq.tripmate.domain.model.Currency
 import com.manihq.tripmate.domain.model.Expense
 import com.manihq.tripmate.domain.model.ExpenseCategory
@@ -11,6 +12,7 @@ import com.manihq.tripmate.domain.model.Trip
 import com.manihq.tripmate.domain.usecase.AddExpenseUseCase
 import com.manihq.tripmate.domain.usecase.DeleteExpenseUseCase
 import com.manihq.tripmate.domain.usecase.ExpenseOverview
+import com.manihq.tripmate.domain.usecase.ExportExpensesCsvUseCase
 import com.manihq.tripmate.domain.usecase.GetExpenseOverviewUseCase
 import com.manihq.tripmate.domain.usecase.UpdateExpenseUseCase
 import com.manihq.tripmate.domain.validation.ExpenseInput
@@ -36,14 +38,18 @@ sealed interface ExpensesEvent : UiEvent {
     data object DeleteDismissed : ExpensesEvent
     data object DeleteConfirmed : ExpensesEvent
     data object MessageShown : ExpensesEvent
+    data object Export : ExpensesEvent
 }
 
-sealed interface ExpensesEffect : UiEffect
+sealed interface ExpensesEffect : UiEffect {
+    data class ShareCsv(val export: CsvExport) : ExpensesEffect
+}
 
 class ExpensesViewModel(
-    tripId: String,
+    private val tripId: String,
     getOverview: GetExpenseOverviewUseCase,
     private val deleteExpense: DeleteExpenseUseCase,
+    private val exportCsv: ExportExpensesCsvUseCase,
 ) : BaseViewModel<ExpensesState, ExpensesEvent, ExpensesEffect>(ExpensesState()) {
 
     init {
@@ -70,6 +76,12 @@ class ExpensesViewModel(
                 }
             }
             ExpensesEvent.MessageShown -> setState { copy(message = null) }
+            ExpensesEvent.Export -> viewModelScope.launch {
+                when (val result = exportCsv(tripId)) {
+                    is AppResult.Success -> sendEffect(ExpensesEffect.ShareCsv(result.data))
+                    is AppResult.Failure -> setState { copy(message = result.error.toMessage()) }
+                }
+            }
         }
     }
 }

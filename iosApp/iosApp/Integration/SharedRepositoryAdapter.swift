@@ -38,6 +38,9 @@ protocol TripMateRepository: AnyObject {
     func refreshDestinations() async -> Result<Void, SharedError>
     func toggleSaved(_ destination: Destination) async -> Result<Bool, SharedError>
     func removeSaved(destinationId: String) async -> Result<Void, SharedError>
+
+    func nearbyDestinations(latitude: Double, longitude: Double) -> AsyncThrowingStream<[NearbyDestination], Error>
+    func exportExpensesCsv(tripId: String) async -> Result<URL, SharedError>
 }
 
 /// Production implementation backed by the Kotlin `SharedFacade`.
@@ -117,4 +120,22 @@ final class SharedRepositoryAdapter: TripMateRepository {
         await run({ try await facade.toggleSavedDestination(destination: destination) }) { $0.boolValue }
     }
     func removeSaved(destinationId: String) async -> Result<Void, SharedError> { await runVoid { try await facade.removeSavedDestination(destinationId: destinationId) } }
+
+    // MARK: - Platform features
+
+    func nearbyDestinations(latitude: Double, longitude: Double) -> AsyncThrowingStream<[NearbyDestination], Error> {
+        SharedStateAdapter.listStream(facade.observeNearbyDestinations(latitude: latitude, longitude: longitude))
+    }
+
+    func exportExpensesCsv(tripId: String) async -> Result<URL, SharedError> {
+        let result = await run({ try await facade.exportExpensesCsv(tripId: tripId) }) { $0 }
+        switch result {
+        case let .success(export):
+            do { return .success(try CsvFileWriter.write(export)) } catch {
+                return .failure(SharedError(kind: .unknown, message: "Couldn't create the export file."))
+            }
+        case let .failure(error):
+            return .failure(error)
+        }
+    }
 }

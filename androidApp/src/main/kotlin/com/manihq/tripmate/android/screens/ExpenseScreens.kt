@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.Hotel
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.outlined.LocalActivity
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.ReceiptLong
@@ -72,6 +73,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.manihq.tripmate.android.components.BudgetCard
 import com.manihq.tripmate.android.components.CollectEffects
@@ -92,6 +94,8 @@ import com.manihq.tripmate.android.viewmodel.ExpenseFormEffect
 import com.manihq.tripmate.android.viewmodel.ExpenseFormEvent
 import com.manihq.tripmate.android.viewmodel.ExpenseFormState
 import com.manihq.tripmate.android.viewmodel.ExpenseTab
+import com.manihq.tripmate.android.viewmodel.ExpensesEffect
+import com.manihq.tripmate.android.platform.CsvShare
 import com.manihq.tripmate.android.viewmodel.ExpensesEvent
 import com.manihq.tripmate.android.viewmodel.ExpensesViewModel
 import com.manihq.tripmate.core.ValidationError.Field
@@ -128,6 +132,12 @@ fun ExpensesScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     MessageEffect(state.message, snackbar) { viewModel.onEvent(ExpensesEvent.MessageShown) }
+    val context = LocalContext.current
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            is ExpensesEffect.ShareCsv -> CsvShare.share(context, effect.export)
+        }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -135,6 +145,11 @@ fun ExpensesScreen(
             TopAppBar(
                 title = { Text("Expenses") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") } },
+                actions = {
+                    IconButton(onClick = { viewModel.onEvent(ExpensesEvent.Export) }, enabled = state.overview is ContentState.Success) {
+                        Icon(Icons.Outlined.IosShare, contentDescription = "Export expenses as CSV")
+                    }
+                },
             )
         },
         floatingActionButton = {

@@ -4,7 +4,10 @@ import androidx.lifecycle.viewModelScope
 import com.manihq.tripmate.core.AppError
 import com.manihq.tripmate.core.AppResult
 import com.manihq.tripmate.domain.model.Destination
+import com.manihq.tripmate.domain.platform.GeoMath
+import com.manihq.tripmate.domain.platform.GeoPoint
 import com.manihq.tripmate.domain.usecase.GetDestinationDetailsUseCase
+import com.manihq.tripmate.domain.usecase.GetNearbyDestinationsUseCase
 import com.manihq.tripmate.domain.usecase.GetSavedDestinationsUseCase
 import com.manihq.tripmate.domain.usecase.RefreshDestinationsUseCase
 import com.manihq.tripmate.domain.usecase.RemoveSavedDestinationUseCase
@@ -33,6 +36,9 @@ data class DestinationsState(
     val content: ContentState<List<Destination>> = ContentState.Loading,
     val isRefreshing: Boolean = false,
     val message: String? = null,
+    /** Set while "Near me" is active: distance label per destination id, list sorted nearest first. */
+    val distances: Map<String, String>? = null,
+    val isLocating: Boolean = false,
 ) : UiState
 
 sealed interface DestinationsEvent : UiEvent {
@@ -40,6 +46,9 @@ sealed interface DestinationsEvent : UiEvent {
     data class ToggleSaved(val destination: Destination) : DestinationsEvent
     data object Refresh : DestinationsEvent
     data object MessageShown : DestinationsEvent
+    data object LocatingStarted : DestinationsEvent
+    data class LocationResult(val point: GeoPoint?) : DestinationsEvent
+    data object ClearNearMe : DestinationsEvent
 }
 
 sealed interface DestinationsEffect : UiEffect
@@ -49,16 +58,32 @@ class DestinationsViewModel(
     private val search: SearchDestinationsUseCase,
     private val refresh: RefreshDestinationsUseCase,
     private val toggleSaved: ToggleSavedDestinationUseCase,
+    private val nearby: GetNearbyDestinationsUseCase,
 ) : BaseViewModel<DestinationsState, DestinationsEvent, DestinationsEffect>(DestinationsState(query = initialQuery)) {
 
-    private val query = MutableStateFlow(initialQuery)
+    private sealed interface Mode {
+        data class Search(val query: String) : Mode
+        data class NearMe(val point: GeoPoint) : Mode
+    }
+
+    private val mode = MutableStateFlow<Mode>(Mode.Search(initialQuery))
 
     init {
         viewModelScope.launch {
-            query.map { it.trim() }.distinctUntilChanged().debounce(200)
-                .flatMapLatest { search(it) }
+            mode.debounce { if (it is Mode.Search) 200L else 0L }
+                .distinctUntilChanged()
+                .flatMapLatest<Mode, Pair<List<Destination>, Map<String, String>?>> { current ->
+                    when (current) {
+                        is Mode.Search -> search(current.query.trim()).map { it to null }
+                        is Mode.NearMe -> nearby(current.point).map { list ->
+                            list.map { it.destination } to list.associate { it.destination.id to GeoMath.formatDistance(it.distanceKm) }
+                        }
+                    }
+                }
                 .catch { setState { copy(content = ContentState.Error(it.toAppErrorMessage())) } }
-                .collect { list -> setState { copy(content = if (list.isEmpty()) ContentState.Empty else ContentState.Success(list)) } }
+                .collect { (list, distances) ->
+                    setState { copy(content = if (list.isEmpty()) ContentState.Empty else ContentState.Success(list), distances = distances) }
+                }
         }
     }
 
@@ -66,8 +91,14 @@ class DestinationsViewModel(
         when (event) {
             is DestinationsEvent.QueryChanged -> {
                 setState { copy(query = event.query) }
-                query.value = event.query
+                mode.value = Mode.Search(event.query)
             }
+            DestinationsEvent.LocatingStarted -> setState { copy(isLocating = true) }
+            is DestinationsEvent.LocationResult -> {
+                setState { copy(isLocating = false, message = if (event.point == null) "Location unavailable. Check permission and location settings." else null) }
+                event.point?.let { mode.value = Mode.NearMe(it) }
+            }
+            DestinationsEvent.ClearNearMe -> mode.value = Mode.Search(currentState.query)
             is DestinationsEvent.ToggleSaved -> viewModelScope.launch {
                 val message = toggleSaved.toggleAndDescribe(event.destination)
                 setState { copy(message = message) }

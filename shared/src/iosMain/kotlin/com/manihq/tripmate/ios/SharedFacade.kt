@@ -44,16 +44,33 @@ import com.manihq.tripmate.domain.usecase.UpdateTripUseCase
 import com.manihq.tripmate.domain.validation.ExpenseInput
 import com.manihq.tripmate.domain.validation.ItineraryInput
 import com.manihq.tripmate.domain.validation.TripInput
+import com.manihq.tripmate.domain.export.CsvExport
+import com.manihq.tripmate.domain.platform.GeoMath
+import com.manihq.tripmate.domain.platform.GeoPoint
+import com.manihq.tripmate.domain.platform.NearbyDestination
+import com.manihq.tripmate.domain.platform.TripReminderScheduler
+import com.manihq.tripmate.domain.usecase.ExportExpensesCsvUseCase
+import com.manihq.tripmate.domain.usecase.GetNearbyDestinationsUseCase
+import com.manihq.tripmate.domain.usecase.TripReminderSync
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import org.koin.dsl.module
 
 /** Called once from TripMateApp.init with values read from Info.plist (configured through an xcconfig). */
 object IosKoin {
     private var started = false
 
-    fun start(baseUrl: String, apiKey: String, enableLogging: Boolean) {
+    /**
+     * [reminderScheduler] is implemented in Swift with UserNotifications (IOSTripReminderScheduler.swift) and
+     * injected here, so shared code decides *which* reminders exist and iOS decides *how* they are delivered.
+     */
+    fun start(baseUrl: String, apiKey: String, enableLogging: Boolean, reminderScheduler: TripReminderScheduler) {
         if (started) return
-        initKoin(ApiConfig(baseUrl = baseUrl, apiKey = apiKey, enableLogging = enableLogging))
+        initKoin(ApiConfig(baseUrl = baseUrl, apiKey = apiKey, enableLogging = enableLogging)) {
+            modules(module { single<TripReminderScheduler> { reminderScheduler } })
+        }
         started = true
     }
 }
@@ -94,6 +111,9 @@ class SharedFacade : KoinComponent {
     private val removeSavedDestinationUseCase: RemoveSavedDestinationUseCase by inject()
     private val toggleSavedUseCase: ToggleSavedDestinationUseCase by inject()
     private val savedDestinationsUseCase: GetSavedDestinationsUseCase by inject()
+    private val nearbyDestinationsUseCase: GetNearbyDestinationsUseCase by inject()
+    private val exportExpensesUseCase: ExportExpensesCsvUseCase by inject()
+    private val reminderSync: TripReminderSync by inject()
 
     // App
     suspend fun initializeApp(): AppResult<Unit> = initializeAppUseCase()
@@ -133,4 +153,20 @@ class SharedFacade : KoinComponent {
     suspend fun saveDestination(destination: Destination): AppResult<SavedPlace> = saveDestinationUseCase.invoke(destination)
     suspend fun removeSavedDestination(destinationId: String): AppResult<Unit> = removeSavedDestinationUseCase.invoke(destinationId)
     suspend fun toggleSavedDestination(destination: Destination): AppResult<Boolean> = toggleSavedUseCase(destination)
+    fun observeNearbyDestinations(latitude: Double, longitude: Double): FlowWrapper<List<NearbyDestination>> =
+        nearbyDestinationsUseCase(GeoPoint(latitude, longitude)).wrap()
+
+    // Platform features
+    suspend fun exportExpensesCsv(tripId: String): AppResult<CsvExport> = exportExpensesUseCase(tripId)
+
+    /** Starts keeping notifications in sync with trips and settings for the app's lifetime. */
+    fun startReminderSync(): Cancellable {
+        val scope = MainScope()
+        reminderSync.start(scope)
+        return object : Cancellable {
+            override fun cancel() = scope.cancel()
+        }
+    }
+
+    fun formatDistance(km: Double): String = GeoMath.formatDistance(km)
 }

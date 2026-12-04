@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 import Shared
 
@@ -364,14 +365,35 @@ struct FieldError: View {
     }
 }
 
-/// Phase 6 replaces this with a PhotosPicker; until then the cover comes from the chosen destination.
+/// Lets the user choose a cover photo with the system PhotosPicker (no photo-library permission prompt needed
+/// for picking). The image is copied into Application Support and referenced by file URL.
 struct CoverPhotoPickerButton: View {
     @Binding var coverImage: String?
+    @State private var selection: PhotosPickerItem?
+    @State private var failed = false
 
     var body: some View {
-        Label(coverImage == nil ? "Cover photo comes from your destination" : "Cover photo", systemImage: "photo")
-            .font(.subheadline)
-            .foregroundStyle(.white)
+        PhotosPicker(selection: $selection, matching: .images, photoLibrary: .shared()) {
+            Label(coverImage == nil ? "Add a cover photo" : "Change cover photo", systemImage: "photo")
+                .font(.subheadline.weight(.semibold))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(.black.opacity(0.35), in: Capsule())
+                .foregroundStyle(.white)
+        }
+        .onChange(of: selection) { _, item in
+            guard let item else { return }
+            Task {
+                do {
+                    if let data = try await item.loadTransferable(type: Data.self) {
+                        coverImage = try CoverImageStore.save(data)
+                    }
+                } catch {
+                    failed = true
+                }
+            }
+        }
+        .alert("Couldn't use that photo", isPresented: $failed) { Button("OK", role: .cancel) {} }
     }
 }
 
@@ -481,6 +503,10 @@ struct TripDetailsView: View {
                     }
                     if !trip.travelers.isEmpty { Label(trip.travelers.joined(separator: " · "), systemImage: "person.2") }
                     if !trip.description_.isEmpty { Text(trip.description_).foregroundStyle(.secondary) }
+                    if let destination = details.destination {
+                        DestinationMapView(name: destination.name, latitude: destination.latitude, longitude: destination.longitude)
+                            .padding(.top, Spacing.sm)
+                    }
                 }
                 .padding(.horizontal, 20)
 

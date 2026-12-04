@@ -221,6 +221,7 @@ sealed interface SettingsEvent : UiEvent {
     data class ThemeSelected(val mode: ThemeMode) : SettingsEvent
     data class CurrencySelected(val currency: Currency) : SettingsEvent
     data class NotificationsToggled(val enabled: Boolean) : SettingsEvent
+    data object NotificationsDenied : SettingsEvent
     data object MessageShown : SettingsEvent
 }
 
@@ -247,7 +248,8 @@ class SettingsViewModel(
             SettingsEvent.SaveName -> update("Name updated") { setName(currentState.nameDraft) }
             is SettingsEvent.ThemeSelected -> update(null) { setThemeMode(event.mode) }
             is SettingsEvent.CurrencySelected -> update(null) { setHomeCurrency(event.currency) }
-            is SettingsEvent.NotificationsToggled -> update(null) { setNotificationsEnabled(event.enabled) }
+            is SettingsEvent.NotificationsToggled -> update(if (event.enabled) "You'll get a reminder the day before each trip" else null) { setNotificationsEnabled(event.enabled) }
+            SettingsEvent.NotificationsDenied -> setState { copy(message = "Allow notifications in system settings to get trip reminders") }
             SettingsEvent.MessageShown -> setState { copy(message = null) }
         }
     }

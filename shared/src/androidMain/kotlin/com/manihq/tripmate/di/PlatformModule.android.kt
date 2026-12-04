@@ -7,6 +7,8 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import com.manihq.tripmate.data.local.DatabaseConstants
 import com.manihq.tripmate.data.local.DatabaseDriverFactory
 import com.manihq.tripmate.database.TripMateDatabase
+import com.manihq.tripmate.domain.platform.TripReminderScheduler
+import com.manihq.tripmate.platform.AndroidTripReminderScheduler
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import org.koin.android.ext.koin.androidContext
@@ -29,4 +31,5 @@ class AndroidDatabaseDriverFactory(private val context: Context) : DatabaseDrive
 actual val platformModule: Module = module {
     single<DatabaseDriverFactory> { AndroidDatabaseDriverFactory(androidContext()) }
     single<HttpClientEngine> { OkHttp.create() }
+    single<TripReminderScheduler> { AndroidTripReminderScheduler(androidContext()) }
 }

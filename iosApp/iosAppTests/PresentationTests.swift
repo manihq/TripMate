@@ -38,6 +38,8 @@ final class FakeRepository: TripMateRepository {
     func refreshDestinations() async -> Result<Void, SharedError> { .success(()) }
     func toggleSaved(_ destination: Destination) async -> Result<Bool, SharedError> { .success(true) }
     func removeSaved(destinationId: String) async -> Result<Void, SharedError> { .success(()) }
+    func nearbyDestinations(latitude: Double, longitude: Double) -> AsyncThrowingStream<[NearbyDestination], Error> { empty() }
+    func exportExpensesCsv(tripId: String) async -> Result<URL, SharedError> { .failure(unsupported) }
 }
 
 final class SharedErrorMapperTests: XCTestCase {

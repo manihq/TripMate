@@ -35,8 +35,8 @@ val appModule = module {
     viewModel { params -> TripDetailsViewModel(params[0], get(), get()) }
     viewModel { params -> ItineraryViewModel(params[0], get(), get(), get(), params[1]) }
     viewModel { params -> AddItineraryViewModel(params[0], params[1], params[2], get(), get(), get(), get()) }
-    viewModel { params -> ExpensesViewModel(params[0], get(), get()) }
+    viewModel { params -> ExpensesViewModel(params[0], get(), get(), get()) }
     viewModel { params -> AddExpenseViewModel(params[0], params[1], get(), get(), get()) }
-    viewModel { params -> DestinationsViewModel(params[0], get(), get(), get()) }
+    viewModel { params -> DestinationsViewModel(params[0], get(), get(), get(), get()) }
     viewModel { params -> DestinationDetailsViewModel(params[0], get(), get()) }
 }
