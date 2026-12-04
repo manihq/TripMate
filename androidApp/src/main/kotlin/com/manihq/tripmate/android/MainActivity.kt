@@ -4,33 +4,26 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import com.manihq.tripmate.core.AppInfo
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.manihq.tripmate.android.navigation.TripMateNavHost
+import com.manihq.tripmate.android.theme.TripMateTheme
+import com.manihq.tripmate.android.viewmodel.AppViewModel
+import org.koin.androidx.viewmodel.ext.android.viewModel
 
 class MainActivity : ComponentActivity() {
+
+    private val appViewModel: AppViewModel by viewModel()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    Column(
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(AppInfo.NAME, style = MaterialTheme.typography.headlineLarge)
-                        Text(AppInfo.TAGLINE, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
+            val themeMode by appViewModel.themeMode.collectAsStateWithLifecycle()
+            TripMateTheme(themeMode) {
+                TripMateNavHost()
             }
         }
     }
