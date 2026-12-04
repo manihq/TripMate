@@ -1,0 +1,28 @@
+# Gradle / IntelliJ
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.idea/
+*.iml
+.kotlin/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Local configuration and secrets (never commit)
+local.properties
+secrets.properties
+*.keystore
+*.jks
+google-services.json
+GoogleService-Info.plist
+
+# Xcode
+iosApp/**/xcuserdata/
+iosApp/**/*.xcuserstate
+iosApp/Configuration/Secrets.xcconfig
+DerivedData/
+*.xcworkspace/xcshareddata/swiftpm/
+
+# macOS
+.DS_Store

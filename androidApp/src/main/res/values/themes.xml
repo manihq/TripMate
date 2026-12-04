@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_ocean">#0E6E73</color>
+    <color name="brand_sand">#F7F3EC</color>
+
+    <!-- Base window theme; Compose's MaterialTheme draws everything else. -->
+    <style name="Theme.TripMate" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/brand_sand</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Theme shown by the system splash screen (androidx.core:core-splashscreen). -->
+    <style name="Theme.TripMate.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/brand_ocean</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_mark</item>
+        <item name="postSplashScreenTheme">@style/Theme.TripMate</item>
+    </style>
+</resources>
