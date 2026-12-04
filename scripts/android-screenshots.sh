@@ -14,6 +14,10 @@ mkdir -p "$OUT"
 # connectedDebugAndroidTest uninstalls the app afterwards, so install a fresh debug build.
 adb install -r androidApp/build/outputs/apk/debug/androidApp-debug.apk
 
+# CI emulators are slow and System UI often raises an "isn't responding" dialog; hide such dialogs and let it settle.
+adb shell settings put global hide_error_dialogs 1
+sleep 30
+
 # Clean status bar (System UI demo mode).
 adb shell settings put global sysui_demo_allowed 1
 adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null
