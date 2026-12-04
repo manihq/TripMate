@@ -37,6 +37,9 @@ final class AppModel {
         case let .failure(error):
             phase = .failed(error.message)
         case .success:
+            if let screen = ScreenshotMode.screen, !screen.isEmpty {
+                _ = await repository.completeOnboarding(name: ScreenshotMode.demoName)
+            }
             do {
                 for try await profile in repository.profile() {
                     phase = profile.hasCompletedOnboarding ? .ready : .onboarding
@@ -61,6 +64,7 @@ final class AppModel {
 
 struct RootView: View {
     @Environment(AppModel.self) private var appModel
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
         Group {
@@ -71,6 +75,9 @@ struct RootView: View {
             }
         }
         .animation(.easeInOut(duration: 0.35), value: appModel.phase)
+        .onChange(of: appModel.phase) { _, phase in
+            if phase == .ready, let screen = ScreenshotMode.screen { ScreenshotMode.apply(screen, to: router) }
+        }
         .task { if appModel.phase == .launching { await appModel.start() } }
     }
 }

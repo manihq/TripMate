@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.manihq.tripmate.android.navigation.DebugLaunchOptions
 import com.manihq.tripmate.android.navigation.TripMateNavHost
 import com.manihq.tripmate.android.theme.TripMateTheme
 import com.manihq.tripmate.android.viewmodel.AppViewModel
@@ -20,10 +21,11 @@ class MainActivity : ComponentActivity() {
         installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val debugScreen = DebugLaunchOptions.screenFrom(intent)
         setContent {
             val themeMode by appViewModel.themeMode.collectAsStateWithLifecycle()
             TripMateTheme(themeMode) {
-                TripMateNavHost()
+                TripMateNavHost(debugScreen = debugScreen)
             }
         }
     }

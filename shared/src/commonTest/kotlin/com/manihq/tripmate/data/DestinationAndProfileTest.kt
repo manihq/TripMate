@@ -7,6 +7,8 @@ import com.manihq.tripmate.data.local.SeedData
 import com.manihq.tripmate.domain.model.Currency
 import com.manihq.tripmate.domain.model.ThemeMode
 import com.manihq.tripmate.domain.usecase.GetSavedDestinationsUseCase
+import com.manihq.tripmate.domain.usecase.InitializeAppUseCase
+import com.manihq.tripmate.domain.usecase.RefreshDestinationsUseCase
 import com.manihq.tripmate.domain.usecase.UpdateProfileUseCase
 import com.manihq.tripmate.testing.TestEnvironment
 import com.manihq.tripmate.testing.requireFailure
@@ -45,6 +47,18 @@ class DestinationAndProfileTest {
         val error = env.destinations.refreshDestinations().requireFailure<AppError.Network>()
         assertEquals(NetworkErrorKind.NO_CONNECTION, error.kind)
         assertEquals(SeedData.destinations.size, env.destinations.observeDestinations().first().size)
+    }
+
+    @Test
+    fun appStartsFullyOfflineWithBundledContent() = runTest {
+        val env = TestEnvironment(
+            UnconfinedTestDispatcher(testScheduler),
+            remote = FakeDestinationRemoteDataSource(latencyMillis = 0, failWith = NetworkErrorKind.NO_CONNECTION),
+        )
+        // No network at all: initialisation must still succeed using the local database.
+        InitializeAppUseCase(env.seeder, RefreshDestinationsUseCase(env.destinations)).invoke().requireSuccess()
+        assertEquals(SeedData.destinations.size, env.destinations.observeDestinations().first().size)
+        assertEquals(SeedData.trips.size, env.trips.observeTrips().first().size)
     }
 
     @Test

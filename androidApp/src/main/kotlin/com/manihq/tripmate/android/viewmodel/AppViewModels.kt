@@ -37,7 +37,11 @@ class AppViewModel(getProfile: GetProfileUseCase) : ViewModel() {
 // region Splash
 
 data class SplashState(val error: String? = null, val isLoading: Boolean = true) : UiState
-sealed interface SplashEvent : UiEvent { data object Retry : SplashEvent }
+sealed interface SplashEvent : UiEvent {
+    /** [demoName] is set only for debug screenshot launches: onboarding is completed with that name. */
+    data class Start(val demoName: String? = null) : SplashEvent
+    data object Retry : SplashEvent
+}
 sealed interface SplashEffect : UiEffect {
     data object GoToOnboarding : SplashEffect
     data object GoToHome : SplashEffect
@@ -46,12 +50,19 @@ sealed interface SplashEffect : UiEffect {
 class SplashViewModel(
     private val initializeApp: InitializeAppUseCase,
     private val getProfile: GetProfileUseCase,
+    private val updateProfile: UpdateProfileUseCase,
 ) : BaseViewModel<SplashState, SplashEvent, SplashEffect>(SplashState()) {
 
-    init { start() }
+    private var started = false
+    private var demoName: String? = null
 
     override fun onEvent(event: SplashEvent) {
         when (event) {
+            is SplashEvent.Start -> if (!started) {
+                started = true
+                demoName = event.demoName
+                start()
+            }
             SplashEvent.Retry -> start()
         }
     }
@@ -62,6 +73,7 @@ class SplashViewModel(
             when (val result = initializeApp()) {
                 is AppResult.Failure -> setState { SplashState(error = result.error.toMessage(), isLoading = false) }
                 is AppResult.Success -> {
+                    demoName?.let { updateProfile.completeOnboarding(it) }
                     val onboarded = runCatching { getProfile().first().hasCompletedOnboarding }.getOrDefault(false)
                     sendEffect(if (onboarded) SplashEffect.GoToHome else SplashEffect.GoToOnboarding)
                 }

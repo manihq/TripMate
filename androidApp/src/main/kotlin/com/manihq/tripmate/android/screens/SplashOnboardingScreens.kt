@@ -65,8 +65,9 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
 @Composable
-fun SplashScreen(onOnboarding: () -> Unit, onHome: () -> Unit, viewModel: SplashViewModel = koinViewModel()) {
+fun SplashScreen(onOnboarding: () -> Unit, onHome: () -> Unit, demoName: String? = null, viewModel: SplashViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.onEvent(SplashEvent.Start(demoName)) }
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             SplashEffect.GoToOnboarding -> onOnboarding()

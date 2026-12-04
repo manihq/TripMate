@@ -16,7 +16,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -45,10 +49,25 @@ import com.manihq.tripmate.android.screens.TripsScreen
 import kotlinx.datetime.LocalDate
 
 @Composable
-fun TripMateNavHost(navController: NavHostController = rememberNavController()) {
+fun TripMateNavHost(navController: NavHostController = rememberNavController(), debugScreen: String? = null) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val showBottomBar = TopLevelDestination.entries.any { currentDestination.isTopLevel(it) }
+
+    // Debug screenshot launches open one screen once Home is showing (see DebugLaunchOptions).
+    var debugRouteApplied by rememberSaveable { mutableStateOf(debugScreen == null) }
+    LaunchedEffect(currentDestination, debugRouteApplied) {
+        if (!debugRouteApplied && currentDestination?.hasRoute(HomeRoute::class) == true) {
+            debugRouteApplied = true
+            val route = debugScreen?.let(DebugLaunchOptions::routeFor)
+            val tab = TopLevelDestination.entries.firstOrNull { it.route == route }
+            when {
+                route == null || route == HomeRoute -> Unit
+                tab != null -> navController.navigateToTab(tab)
+                else -> navController.navigate(route)
+            }
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
@@ -79,6 +98,7 @@ fun TripMateNavHost(navController: NavHostController = rememberNavController()) 
         ) {
             composable<SplashRoute> {
                 SplashScreen(
+                    demoName = if (debugScreen != null) DebugLaunchOptions.DEMO_NAME else null,
                     onOnboarding = { navController.navigate(OnboardingRoute) { popUpTo(SplashRoute) { inclusive = true } } },
                     onHome = { navController.navigate(HomeRoute) { popUpTo(SplashRoute) { inclusive = true } } },
                 )
