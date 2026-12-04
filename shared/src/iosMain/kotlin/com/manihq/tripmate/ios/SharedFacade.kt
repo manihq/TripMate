@@ -96,7 +96,7 @@ class SharedFacade : KoinComponent {
     private val savedDestinationsUseCase: GetSavedDestinationsUseCase by inject()
 
     // App
-    suspend fun initialize(): AppResult<Unit> = initializeAppUseCase()
+    suspend fun initializeApp(): AppResult<Unit> = initializeAppUseCase()
     fun observeHome(): FlowWrapper<HomeOverview> = homeOverviewUseCase().wrap()
     fun observeProfile(): FlowWrapper<UserProfile> = profileUseCase().wrap()
     suspend fun setProfileName(name: String): AppResult<UserProfile> = updateProfileUseCase.setName(name)

@@ -19,6 +19,8 @@
 /* Begin PBXFileReference section */
 		A10000000000000000000020 /* TripMate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = TripMate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000021 /* iosAppTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000090 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+		A10000000000000000000091 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -57,8 +59,18 @@
 			children = (
 				A10000000000000000000040 /* iosApp */,
 				A10000000000000000000041 /* iosAppTests */,
+				A10000000000000000000004 /* Configuration */,
 				A10000000000000000000003 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000004 /* Configuration */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000090 /* Config.xcconfig */,
+				A10000000000000000000091 /* Info.plist */,
+			);
+			path = Configuration;
 			sourceTree = "<group>";
 		};
 		A10000000000000000000003 /* Products */ = {
@@ -274,6 +286,7 @@
 		};
 		A10000000000000000000082 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000090 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -283,6 +296,7 @@
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Configuration/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = TripMate;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "TripMate uses your location to show nearby destinations and your position on trip maps.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "TripMate lets you choose a cover photo for your trip.";
@@ -312,6 +326,7 @@
 		};
 		A10000000000000000000083 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = A10000000000000000000090 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -321,6 +336,7 @@
 				ENABLE_PREVIEWS = YES;
 				FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)";
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Configuration/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = TripMate;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "TripMate uses your location to show nearby destinations and your position on trip maps.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "TripMate lets you choose a cover photo for your trip.";

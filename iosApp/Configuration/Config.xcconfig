@@ -1,0 +1,12 @@
+// Build configuration for TripMate iOS. Committed defaults are blank, which runs the app in offline mode
+// with the bundled destination catalogue. Put real values in Secrets.xcconfig (git-ignored):
+//
+//   TRIPMATE_API_BASE_URL = https:/$()/api.example.com/v1
+//   TRIPMATE_API_KEY = your-key
+//
+// Note the `/$()/`: xcconfig files treat `//` as the start of a comment.
+
+TRIPMATE_API_BASE_URL =
+TRIPMATE_API_KEY =
+
+#include? "Secrets.xcconfig"
