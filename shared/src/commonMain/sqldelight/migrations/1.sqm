@@ -1,0 +1,2 @@
+-- Schema version 1 -> 2: expenses can be split between a subset of the trip's travelers.
+ALTER TABLE ExpenseEntity ADD COLUMN split_between TEXT NOT NULL DEFAULT '[]';

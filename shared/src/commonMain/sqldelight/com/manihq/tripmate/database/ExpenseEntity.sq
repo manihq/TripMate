@@ -1,0 +1,44 @@
+CREATE TABLE ExpenseEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    trip_id TEXT NOT NULL REFERENCES TripEntity(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    amount_minor INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    category TEXT NOT NULL,
+    paid_by TEXT NOT NULL,
+    date INTEGER NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    -- Added in schema version 2 (see migrations/1.sqm). JSON array of traveler names.
+    split_between TEXT NOT NULL DEFAULT '[]'
+);
+
+CREATE INDEX expense_trip_date_idx ON ExpenseEntity(trip_id, date);
+
+selectByTrip:
+SELECT * FROM ExpenseEntity WHERE trip_id = :tripId ORDER BY date DESC, created_at DESC;
+
+selectById:
+SELECT * FROM ExpenseEntity WHERE id = :id;
+
+selectRecent:
+SELECT * FROM ExpenseEntity ORDER BY created_at DESC LIMIT :limit;
+
+insert:
+INSERT INTO ExpenseEntity(id, trip_id, title, amount_minor, currency, category, paid_by, date, notes, created_at, split_between)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE ExpenseEntity SET
+    title = :title,
+    amount_minor = :amountMinor,
+    currency = :currency,
+    category = :category,
+    paid_by = :paidBy,
+    date = :date,
+    notes = :notes,
+    split_between = :splitBetween
+WHERE id = :id;
+
+deleteById:
+DELETE FROM ExpenseEntity WHERE id = :id;

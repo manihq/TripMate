@@ -1,0 +1,14 @@
+-- Small key/value store for user settings, kept in the same database so it is shared by both platforms.
+CREATE TABLE PreferenceEntity (
+    pref_key TEXT NOT NULL PRIMARY KEY,
+    pref_value TEXT NOT NULL
+);
+
+selectAll:
+SELECT * FROM PreferenceEntity;
+
+selectByKey:
+SELECT pref_value FROM PreferenceEntity WHERE pref_key = :key;
+
+put:
+INSERT OR REPLACE INTO PreferenceEntity(pref_key, pref_value) VALUES (?, ?);

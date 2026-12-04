@@ -1,0 +1,49 @@
+CREATE TABLE DestinationEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    country TEXT NOT NULL,
+    description TEXT NOT NULL,
+    image_url TEXT NOT NULL,
+    latitude REAL NOT NULL,
+    longitude REAL NOT NULL,
+    rating REAL NOT NULL,
+    tags TEXT NOT NULL DEFAULT '[]',
+    best_season TEXT NOT NULL DEFAULT '',
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX destination_name_idx ON DestinationEntity(name);
+
+selectAll:
+SELECT * FROM DestinationEntity ORDER BY rating DESC, name ASC;
+
+search:
+SELECT * FROM DestinationEntity
+WHERE name LIKE ('%' || :query || '%') OR country LIKE ('%' || :query || '%') OR tags LIKE ('%' || :query || '%')
+ORDER BY rating DESC, name ASC;
+
+selectById:
+SELECT * FROM DestinationEntity WHERE id = :id;
+
+count:
+SELECT COUNT(*) FROM DestinationEntity;
+
+-- Upsert is done as INSERT OR IGNORE + UPDATE inside a transaction. INSERT OR REPLACE would delete the
+-- existing row first and cascade to SavedPlaceEntity, and ON CONFLICT DO UPDATE needs SQLite 3.24 (API 30+).
+insertOrIgnore:
+INSERT OR IGNORE INTO DestinationEntity(id, name, country, description, image_url, latitude, longitude, rating, tags, best_season, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE DestinationEntity SET
+    name = :name,
+    country = :country,
+    description = :description,
+    image_url = :imageUrl,
+    latitude = :latitude,
+    longitude = :longitude,
+    rating = :rating,
+    tags = :tags,
+    best_season = :bestSeason,
+    updated_at = :updatedAt
+WHERE id = :id;

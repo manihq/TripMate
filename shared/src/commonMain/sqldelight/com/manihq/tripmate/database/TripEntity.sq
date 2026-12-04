@@ -1,0 +1,50 @@
+-- Trips are the aggregate root: itinerary items and expenses are deleted with their trip (ON DELETE CASCADE).
+-- Dates are stored as epoch days, instants as epoch milliseconds, money as minor units (e.g. cents).
+CREATE TABLE TripEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    destination TEXT NOT NULL,
+    destination_id TEXT REFERENCES DestinationEntity(id) ON DELETE SET NULL,
+    start_date INTEGER NOT NULL,
+    end_date INTEGER NOT NULL,
+    cover_image TEXT,
+    total_budget_minor INTEGER NOT NULL,
+    currency TEXT NOT NULL,
+    travelers TEXT NOT NULL DEFAULT '[]',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX trip_start_date_idx ON TripEntity(start_date);
+
+selectAll:
+SELECT * FROM TripEntity ORDER BY start_date ASC, created_at ASC;
+
+selectById:
+SELECT * FROM TripEntity WHERE id = :id;
+
+insert:
+INSERT INTO TripEntity(id, title, description, destination, destination_id, start_date, end_date, cover_image, total_budget_minor, currency, travelers, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE TripEntity SET
+    title = :title,
+    description = :description,
+    destination = :destination,
+    destination_id = :destinationId,
+    start_date = :startDate,
+    end_date = :endDate,
+    cover_image = :coverImage,
+    total_budget_minor = :totalBudgetMinor,
+    currency = :currency,
+    travelers = :travelers,
+    updated_at = :updatedAt
+WHERE id = :id;
+
+deleteById:
+DELETE FROM TripEntity WHERE id = :id;
+
+count:
+SELECT COUNT(*) FROM TripEntity;

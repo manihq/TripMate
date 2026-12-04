@@ -1,0 +1,51 @@
+CREATE TABLE ItineraryEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    trip_id TEXT NOT NULL REFERENCES TripEntity(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    location TEXT NOT NULL DEFAULT '',
+    date INTEGER NOT NULL,
+    start_minute INTEGER,
+    end_minute INTEGER,
+    category TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    order_index INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX itinerary_trip_day_order_idx ON ItineraryEntity(trip_id, date, order_index);
+
+selectByTrip:
+SELECT * FROM ItineraryEntity WHERE trip_id = :tripId ORDER BY date ASC, order_index ASC;
+
+selectByTripAndDate:
+SELECT * FROM ItineraryEntity WHERE trip_id = :tripId AND date = :date ORDER BY order_index ASC;
+
+selectById:
+SELECT * FROM ItineraryEntity WHERE id = :id;
+
+maxOrderIndex:
+SELECT COALESCE(MAX(order_index), -1) AS max_index FROM ItineraryEntity WHERE trip_id = :tripId AND date = :date;
+
+insert:
+INSERT INTO ItineraryEntity(id, trip_id, title, description, location, date, start_minute, end_minute, category, notes, order_index, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+update:
+UPDATE ItineraryEntity SET
+    title = :title,
+    description = :description,
+    location = :location,
+    date = :date,
+    start_minute = :startMinute,
+    end_minute = :endMinute,
+    category = :category,
+    notes = :notes,
+    order_index = :orderIndex
+WHERE id = :id;
+
+updateOrderIndex:
+UPDATE ItineraryEntity SET order_index = :orderIndex WHERE id = :id;
+
+deleteById:
+DELETE FROM ItineraryEntity WHERE id = :id;

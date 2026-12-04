@@ -1,0 +1,23 @@
+CREATE TABLE SavedPlaceEntity (
+    id TEXT NOT NULL PRIMARY KEY,
+    destination_id TEXT NOT NULL UNIQUE REFERENCES DestinationEntity(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    location TEXT NOT NULL,
+    category TEXT NOT NULL,
+    saved_at INTEGER NOT NULL
+);
+
+CREATE INDEX saved_place_saved_at_idx ON SavedPlaceEntity(saved_at);
+
+selectAll:
+SELECT * FROM SavedPlaceEntity ORDER BY saved_at DESC;
+
+selectSavedDestinationIds:
+SELECT destination_id FROM SavedPlaceEntity;
+
+insertOrIgnore:
+INSERT OR IGNORE INTO SavedPlaceEntity(id, destination_id, name, location, category, saved_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+deleteByDestination:
+DELETE FROM SavedPlaceEntity WHERE destination_id = :destinationId;
