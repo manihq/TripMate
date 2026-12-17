@@ -18,6 +18,31 @@ data class BudgetSummary(
     val usagePercent: Int get() = kotlin.math.round(usageFraction * 100).toInt()
 }
 
+/**
+ * How fast a trip's budget is being spent, measured against the days that have passed.
+ *
+ * All amounts are in the trip currency. Before the trip starts no days have elapsed, so the average and
+ * projection fall back to what was already spent (prepaid flights, hotels); after it ends every day counts.
+ */
+data class BudgetPace(
+    val budget: Money,
+    val spent: Money,
+    /** Trip days that have started, 0..[totalDays]. Today counts as elapsed. */
+    val daysElapsed: Int,
+    val totalDays: Int,
+    /** Spending per elapsed day. Zero before the trip starts. */
+    val averagePerDay: Money,
+    /** What can still be spent per remaining day without going over budget. Zero when none is left. */
+    val dailyAllowance: Money,
+    /** The trip total if spending continues at [averagePerDay] for every day of the trip. */
+    val projectedTotal: Money,
+) {
+    val daysRemaining: Int get() = totalDays - daysElapsed
+
+    /** True when no budget was set or the projection stays within it. */
+    val isOnTrack: Boolean get() = budget.minor <= 0 || projectedTotal <= budget
+}
+
 data class CategoryTotal(val category: ExpenseCategory, val total: Money, val fraction: Double)
 
 data class ExpenseSummary(
