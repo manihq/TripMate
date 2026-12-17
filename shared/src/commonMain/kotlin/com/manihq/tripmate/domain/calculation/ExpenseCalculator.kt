@@ -78,19 +78,22 @@ class ExpenseCalculator(private val converter: CurrencyConverter) {
      * Splits every expense equally between its participants (or all [travelers] when none are listed),
      * then computes each traveler's balance and the transfers that settle the trip.
      *
-     * Amounts are split in minor units; when a total doesn't divide evenly the leftover units go to the
-     * first participants in order, so the shares always add up exactly to the expense.
+     * Amounts are split in minor units, so the shares always add up exactly to the expense. When a total
+     * doesn't divide evenly, each leftover unit goes to the participant who has received the fewest leftover
+     * units so far in this trip (ties go to the earlier participant). Over many expenses the extra cents are
+     * spread across travellers instead of always landing on the first one in the list.
      */
     fun split(expenses: List<Expense>, travelers: List<String>, currency: Currency): SplitResult {
         val people = (travelers + expenses.map { it.paidBy } + expenses.flatMap { it.splitBetween }).distinct()
         val paid = people.associateWith { 0L }.toMutableMap()
         val owed = people.associateWith { 0L }.toMutableMap()
+        val leftoverUnits = people.associateWith { 0L }.toMutableMap()
 
         for (expense in expenses) {
             val amount = converter.convert(expense.amount, currency).minor
             val participants = expense.splitBetween.ifEmpty { travelers }.ifEmpty { listOf(expense.paidBy) }
             paid[expense.paidBy] = paid.getValue(expense.paidBy) + amount
-            shares(amount, participants.size).forEachIndexed { index, share ->
+            fairShares(amount, participants, leftoverUnits).forEachIndexed { index, share ->
                 val person = participants[index]
                 owed[person] = owed.getValue(person) + share
             }
@@ -109,6 +112,24 @@ class ExpenseCalculator(private val converter: CurrencyConverter) {
         val base = amount / count
         val remainder = amount % count
         return List(count) { index -> if (index < remainder) base + 1 else base }
+    }
+
+    /**
+     * Like [shares], but the leftover units go to the [participants] with the fewest entries in
+     * [leftoverUnits], which is updated. Negative amounts (refunds) are split the same way, sign flipped.
+     */
+    private fun fairShares(amount: Long, participants: List<String>, leftoverUnits: MutableMap<String, Long>): List<Long> {
+        val count = participants.size
+        val sign = if (amount < 0) -1L else 1L
+        val absolute = amount * sign
+        val base = absolute / count
+        val remainder = (absolute % count).toInt()
+        val getsExtra = participants.indices
+            .sortedWith(compareBy<Int> { leftoverUnits.getValue(participants[it]) }.thenBy { it })
+            .take(remainder)
+            .toSet()
+        getsExtra.forEach { index -> leftoverUnits[participants[index]] = leftoverUnits.getValue(participants[index]) + 1 }
+        return List(count) { index -> sign * (if (index in getsExtra) base + 1 else base) }
     }
 
     /**
