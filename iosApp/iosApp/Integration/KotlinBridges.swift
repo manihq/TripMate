@@ -32,9 +32,10 @@ enum DateBridge {
     }
 }
 
-/// Display formatting. Money is formatted by shared Kotlin code so both apps show identical amounts.
+/// Display formatting. Money is formatted by shared Kotlin code (the platform formatter in the device locale)
+/// so both apps show identical amounts.
 enum Format {
-    static func money(_ money: Money) -> String { MoneyFormatter.shared.format(money: money, withSymbol: true) }
+    static func money(_ money: Money) -> String { MoneyFormatter.shared.formatLocalized(money: money, localeTag: nil) }
     static func moneyCompact(_ money: Money) -> String { MoneyFormatter.shared.formatCompact(money: money) }
 
     static func date(_ local: KLocalDate) -> String {

@@ -134,4 +134,30 @@ class ExpenseCalculatorTest {
         val result = calculator.split(listOf(expense(1_000, "A"), expense(1_000, "B")), listOf("A", "B"), Currency.USD)
         assertTrue(result.settlements.isEmpty())
     }
+
+    @Test
+    fun leftoverUnitsAreSpreadAcrossTravelers() {
+        // Issue #1: 30 expenses of 100 minor units split 3 ways. Each leaves 1 unit over; it used to go to A every time.
+        val expenses = List(30) { expense(100, "A") }
+        val shares = calculator.split(expenses, listOf("A", "B", "C"), Currency.USD).balances.map { it.share.minor }
+        assertEquals(3_000L, shares.sum())
+        assertTrue(shares.max() - shares.min() <= 1, "shares $shares differ by more than one unit")
+    }
+
+    @Test
+    fun leftoverUnitsStayFairWithZeroDecimalCurrenciesAndSubsets() {
+        val expenses = List(20) { i -> expense(1_000 + i.toLong(), "A", currency = Currency.JPY, splitBetween = if (i % 2 == 0) emptyList() else listOf("B", "C")) }
+        val result = calculator.split(expenses, listOf("A", "B", "C"), Currency.JPY)
+        assertEquals(result.total.minor, result.balances.sumOf { it.share.minor })
+        assertEquals(0L, result.balances.sumOf { it.net.minor })
+        val bc = result.balances.filter { it.traveler != "A" }.map { it.share.minor }
+        assertTrue(kotlin.math.abs(bc[0] - bc[1]) <= 1, "B and C shared the same expenses but got $bc")
+    }
+
+    @Test
+    fun refundsSplitExactly() {
+        val result = calculator.split(listOf(expense(-100, "A")), listOf("A", "B", "C"), Currency.USD)
+        assertEquals(-100L, result.balances.sumOf { it.share.minor })
+        assertTrue(result.balances.all { it.share.minor in -34L..-33L })
+    }
 }

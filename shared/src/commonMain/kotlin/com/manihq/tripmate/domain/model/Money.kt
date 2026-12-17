@@ -70,8 +70,20 @@ enum class Currency(val code: String, val symbol: String, val decimals: Int, val
     }
 }
 
-/** Formats money identically on Android and iOS, e.g. "₹12,345.50" or "-¥1,200". */
+/**
+ * Money for display. [formatLocalized] is what the apps show: the device's conventions via the platform
+ * formatter. [format] is a fixed, locale-independent form ("₹12,345.50", "-¥1,200") used as the fallback
+ * and where identical output everywhere matters (tests, exports).
+ */
 object MoneyFormatter {
+    /**
+     * Formats with the conventions of [localeTag] (BCP 47, e.g. "en-IN") or of the device when null:
+     * Indian lakh grouping (₹12,34,567.00), decimal comma and trailing symbol in Germany (1.234,50 €),
+     * and so on. Always shows the currency's full number of decimals. Falls back to [format].
+     */
+    fun formatLocalized(money: Money, localeTag: String? = null): String =
+        platformFormatCurrency(money.minor, money.currency.code, money.currency.decimals, localeTag) ?: format(money)
+
     fun format(money: Money, withSymbol: Boolean = true): String {
         val currency = money.currency
         val absolute = abs(money.minor)

@@ -208,6 +208,5 @@ XCTest suite on a macOS runner.
   accounts for shared trips.
 - Live exchange rates with the fixed table as an offline fallback.
 - A real destination discovery API (the Ktor service and DTOs are ready).
-- Rescheduling reminders after a reboot on Android without waiting for the next app launch.
 - Home-screen widgets and Live Activities for the current trip day.
 - Snapshot tests for the Compose and SwiftUI screens.

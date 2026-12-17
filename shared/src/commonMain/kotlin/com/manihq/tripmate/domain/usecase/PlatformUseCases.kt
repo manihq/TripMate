@@ -66,4 +66,13 @@ class TripReminderSync(
             .onEach { reminders -> if (reminders == null) scheduler.cancelAll() else scheduler.replaceAll(reminders) }
             .catch { Logger.withTag("Reminders").e(it) { "Reminder sync stopped" } }
             .launchIn(scope)
+
+    /**
+     * Recomputes and reschedules all reminders once, from the current data. Used when the platform drops
+     * scheduled alarms without the app running, e.g. after a reboot or a time-zone change on Android.
+     */
+    suspend fun syncNow() {
+        val enabled = profile.observeProfile().first().notificationsEnabled
+        if (enabled) scheduler.replaceAll(TripReminderPlanner.plan(trips.observeTrips().first(), time.today())) else scheduler.cancelAll()
+    }
 }
