@@ -134,4 +134,59 @@ class ExpenseCalculatorTest {
         val result = calculator.split(listOf(expense(1_000, "A"), expense(1_000, "B")), listOf("A", "B"), Currency.USD)
         assertTrue(result.settlements.isEmpty())
     }
+
+    // Trip from 1 to 10 January 2026 (10 days) with a 1,000.00 USD budget.
+    private val start = LocalDate(2026, 1, 1)
+    private val end = LocalDate(2026, 1, 10)
+    private val tripBudget = Money(100_000, Currency.USD)
+
+    @Test
+    fun paceMidTripAveragesElapsedDaysAndProjects() {
+        // 400.00 spent by the end of day 4: 100.00/day, projected 1,000.00, 600.00 left over 6 days.
+        val pace = calculator.pace(tripBudget, listOf(expense(40_000, "A")), start, end, LocalDate(2026, 1, 4))
+        assertEquals(4, pace.daysElapsed)
+        assertEquals(6, pace.daysRemaining)
+        assertEquals(Money(10_000, Currency.USD), pace.averagePerDay)
+        assertEquals(Money(10_000, Currency.USD), pace.dailyAllowance)
+        assertEquals(Money(100_000, Currency.USD), pace.projectedTotal)
+        assertTrue(pace.isOnTrack)
+    }
+
+    @Test
+    fun paceFlagsOverspendingBeforeTheBudgetRunsOut() {
+        // 600.00 after 3 days is still under budget, but projects to 2,000.00.
+        val pace = calculator.pace(tripBudget, listOf(expense(60_000, "A")), start, end, LocalDate(2026, 1, 3))
+        assertEquals(Money(200_000, Currency.USD), pace.projectedTotal)
+        assertEquals(Money(5_714, Currency.USD), pace.dailyAllowance) // 400.00 / 7, rounded down
+        assertTrue(!pace.isOnTrack)
+    }
+
+    @Test
+    fun paceBeforeTheTripUsesPrepaidSpending() {
+        val pace = calculator.pace(tripBudget, listOf(expense(30_000, "A")), start, end, LocalDate(2025, 12, 20))
+        assertEquals(0, pace.daysElapsed)
+        assertEquals(Money.zero(Currency.USD), pace.averagePerDay)
+        assertEquals(Money(30_000, Currency.USD), pace.projectedTotal)
+        assertEquals(Money(7_000, Currency.USD), pace.dailyAllowance) // 700.00 over 10 days
+    }
+
+    @Test
+    fun paceAfterTheTripCountsEveryDayAndHasNoAllowance() {
+        val pace = calculator.pace(tripBudget, listOf(expense(120_000, "A")), start, end, LocalDate(2026, 2, 1))
+        assertEquals(10, pace.daysElapsed)
+        assertEquals(0, pace.daysRemaining)
+        assertEquals(Money(120_000, Currency.USD), pace.projectedTotal)
+        assertEquals(Money.zero(Currency.USD), pace.dailyAllowance)
+        assertTrue(!pace.isOnTrack)
+    }
+
+    @Test
+    fun paceConvertsForeignCurrencyExpensesAndHandlesNoBudget() {
+        // 10.00 EUR at 0.5 EUR/USD = 20.00 USD on day 1 of 10.
+        val pace = calculator.pace(Money.zero(Currency.USD), listOf(expense(1_000, "A", Currency.EUR)), start, end, start)
+        assertEquals(Money(2_000, Currency.USD), pace.averagePerDay)
+        assertEquals(Money(20_000, Currency.USD), pace.projectedTotal)
+        assertEquals(Money.zero(Currency.USD), pace.dailyAllowance)
+        assertTrue(pace.isOnTrack)
+    }
 }

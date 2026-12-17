@@ -5,6 +5,7 @@ import com.manihq.tripmate.core.AppResult
 import com.manihq.tripmate.core.IdGenerator
 import com.manihq.tripmate.core.TimeProvider
 import com.manihq.tripmate.domain.calculation.ExpenseCalculator
+import com.manihq.tripmate.domain.model.BudgetPace
 import com.manihq.tripmate.domain.model.BudgetSummary
 import com.manihq.tripmate.domain.model.Currency
 import com.manihq.tripmate.domain.model.Expense
@@ -20,6 +21,7 @@ import com.manihq.tripmate.domain.validation.ExpenseValidator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.datetime.LocalDate
 
 class AddExpenseUseCase(
     private val trips: TripRepository,
@@ -72,6 +74,10 @@ class CalculateTotalExpensesUseCase(private val calculator: ExpenseCalculator) {
     operator fun invoke(expenses: List<Expense>, currency: Currency): Money = calculator.total(expenses, currency)
     fun summary(expenses: List<Expense>, currency: Currency): ExpenseSummary = calculator.summarize(expenses, currency)
     fun budget(budget: Money, expenses: List<Expense>): BudgetSummary = calculator.budget(budget, expenses)
+
+    /** Average spend per day so far, the daily allowance for the days left and the projected trip total. */
+    fun pace(trip: Trip, expenses: List<Expense>, today: LocalDate): BudgetPace =
+        calculator.pace(trip.totalBudget, expenses, trip.startDate, trip.endDate, today)
 }
 
 /** Who paid what, each traveler's fair share, and who should pay whom to settle up. */

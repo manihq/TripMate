@@ -1,5 +1,6 @@
 package com.manihq.tripmate.domain.calculation
 
+import com.manihq.tripmate.domain.model.BudgetPace
 import com.manihq.tripmate.domain.model.BudgetSummary
 import com.manihq.tripmate.domain.model.CategoryTotal
 import com.manihq.tripmate.domain.model.Currency
@@ -9,6 +10,8 @@ import com.manihq.tripmate.domain.model.Money
 import com.manihq.tripmate.domain.model.Settlement
 import com.manihq.tripmate.domain.model.SplitResult
 import com.manihq.tripmate.domain.model.TravelerBalance
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlin.math.min
 import kotlin.math.roundToLong
 
@@ -73,6 +76,35 @@ class ExpenseCalculator(private val converter: CurrencyConverter) {
 
     fun budget(budget: Money, expenses: List<Expense>): BudgetSummary =
         BudgetSummary(budget = budget, spent = total(expenses, budget.currency))
+
+    /**
+     * Spending pace for a trip running from [startDate] to [endDate] (inclusive), as of [today].
+     *
+     * Integer maths in minor units: the average and allowance round down, and the projection is computed
+     * from the exact total (spent × totalDays ÷ daysElapsed) rather than from the rounded average.
+     */
+    fun pace(budget: Money, expenses: List<Expense>, startDate: LocalDate, endDate: LocalDate, today: LocalDate): BudgetPace {
+        val currency = budget.currency
+        val spent = total(expenses, currency)
+        val totalDays = (startDate.daysUntil(endDate) + 1).coerceAtLeast(1)
+        val daysElapsed = (startDate.daysUntil(today) + 1).coerceIn(0, totalDays)
+        val daysRemaining = totalDays - daysElapsed
+
+        val averagePerDay = if (daysElapsed == 0) 0L else spent.minor / daysElapsed
+        val projected = if (daysElapsed == 0) spent.minor else spent.minor * totalDays / daysElapsed
+        val remaining = (budget - spent).minor
+        val allowance = if (daysRemaining == 0 || remaining <= 0) 0L else remaining / daysRemaining
+
+        return BudgetPace(
+            budget = budget,
+            spent = spent,
+            daysElapsed = daysElapsed,
+            totalDays = totalDays,
+            averagePerDay = Money(averagePerDay, currency),
+            dailyAllowance = Money(allowance, currency),
+            projectedTotal = Money(projected, currency),
+        )
+    }
 
     /**
      * Splits every expense equally between its participants (or all [travelers] when none are listed),
