@@ -35,4 +35,17 @@ class MoneyTest {
         assertEquals("$12.5K", MoneyFormatter.formatCompact(Money(1_250_000, Currency.USD)))
         assertEquals("¥3M", MoneyFormatter.formatCompact(Money(3_000_000, Currency.JPY)))
     }
+
+    /** Platform formatters use no-break spaces; compare with plain ones. */
+    private fun localized(money: Money, tag: String) =
+        MoneyFormatter.formatLocalized(money, tag).replace('\u00A0', ' ').replace('\u202F', ' ')
+
+    @Test
+    fun localizedFormattingFollowsTheLocale() {
+        assertEquals("₹12,34,567.00", localized(Money(123_456_700, Currency.INR), "en-IN"))
+        assertEquals("1.234,50 €", localized(Money(123_450, Currency.EUR), "de-DE"))
+        assertEquals("$1,234.56", localized(Money(123_456, Currency.USD), "en-US"))
+        assertEquals("-$99.50", localized(Money(-9_950, Currency.USD), "en-US"))
+        assertEquals("¥450,000", localized(Money(450_000, Currency.JPY), "en-US"))
+    }
 }

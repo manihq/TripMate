@@ -14,14 +14,14 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** Locale-aware formatting for Android. Money formatting is delegated to shared code so both apps match. */
+/** Locale-aware formatting for Android. Money goes through shared code (platform formatter, device locale) so both apps match. */
 object Formatters {
     private val dayMonth get() = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault())
     private val dayMonthYear get() = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.getDefault())
     private val weekdayDayMonth get() = DateTimeFormatter.ofPattern("EEE, d MMM", Locale.getDefault())
     private val time get() = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
-    fun money(money: Money): String = MoneyFormatter.format(money)
+    fun money(money: Money): String = MoneyFormatter.formatLocalized(money)
     fun moneyCompact(money: Money): String = MoneyFormatter.formatCompact(money)
 
     fun date(date: LocalDate): String = date.toJavaLocalDate().format(dayMonthYear)
