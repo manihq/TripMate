@@ -139,4 +139,20 @@ class PlatformFeaturesTest {
         assertEquals(null, scheduler.calls.last())
         scope.cancel()
     }
+
+    @Test
+    fun syncNowReschedulesFromTheCurrentData() = runTest {
+        val env = TestEnvironment(UnconfinedTestDispatcher(testScheduler))
+        val scheduler = RecordingScheduler()
+        val sync = TripReminderSync(env.trips, env.profile, scheduler, env.time)
+        env.givenTrip(start = LocalDate(2026, 4, 1), end = LocalDate(2026, 4, 3))
+
+        sync.syncNow()
+        assertEquals(listOf<List<TripReminder>?>(null), scheduler.calls) // notifications off -> cancel
+
+        // As after a reboot: notifications on, nothing collecting the flows, one explicit sync.
+        UpdateProfileUseCase(env.profile).setNotificationsEnabled(true).requireSuccess()
+        sync.syncNow()
+        assertEquals(listOf(LocalDate(2026, 3, 31)), scheduler.calls.last()?.map { it.date })
+    }
 }

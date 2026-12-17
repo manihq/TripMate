@@ -89,8 +89,9 @@ The only `expect/actual` declarations are `platformModule` (SQLite driver + Ktor
 factory, where the platform genuinely differs.
 
 Permissions are requested only when the feature is used: notifications when reminders are switched on,
-approximate location when "Near me" is tapped. Android uses inexact alarms (no exact-alarm permission) and does
-not request boot permission; reminders are rescheduled on the next launch after a reboot.
+approximate location when "Near me" is tapped. Android uses inexact alarms (no exact-alarm permission). Alarms
+don't survive a reboot, so `RescheduleRemindersReceiver` (with `RECEIVE_BOOT_COMPLETED`, an install-time
+permission) calls `TripReminderSync.syncNow()` after a reboot, an app update, or a time-zone or clock change.
 
 ### 8. Presentation state
 Android: `BaseViewModel<S : UiState, E : UiEvent, F : UiEffect>` exposes `StateFlow<S>`; one-off effects go

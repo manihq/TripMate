@@ -22,8 +22,9 @@ import java.time.ZoneId
 
 /**
  * Schedules trip reminders with AlarmManager. Inexact, battery-friendly alarms are used, so no exact-alarm
- * permission is needed; a reminder may arrive a few minutes late. Alarms are cleared by a reboot and are
- * rescheduled the next time the app starts (TripReminderSync runs on launch), so no boot permission is requested.
+ * permission is needed; a reminder may arrive a few minutes late. A reboot clears alarms, so the app's
+ * RescheduleRemindersReceiver schedules them again on BOOT_COMPLETED (and after an app update or a
+ * time-zone or clock change, since trigger times are absolute instants).
  */
 class AndroidTripReminderScheduler(private val context: Context) : TripReminderScheduler {
 
